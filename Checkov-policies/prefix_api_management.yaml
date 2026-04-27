@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: API Management Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: apim-
+# EXAMPLE: apim-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_api_management resource to start with 'apim-'
+# =============================================================================
+metadata:
+  name: "Ensure API Management starts with apim-"
+  id: "CUSTOM_AZURE_PREFIX_APIM_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '12-api-management.tf'. Must start exactly with the prefix 'apim-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_api_management"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^apim-.*"

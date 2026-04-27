@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: Logic App Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: LOGIC-
+# EXAMPLE: LOGIC-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_logic_app_workflow resource to start with 'LOGIC-'
+# =============================================================================
+metadata:
+  name: "Ensure Logic App starts with LOGIC-"
+  id: "CUSTOM_AZURE_PREFIX_LOGIC_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '16-logic-app.tf'. Must start exactly with the prefix 'LOGIC-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_logic_app_workflow"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^LOGIC-.*"

@@ -1,0 +1,222 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - environments/dev/**
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  - group: IAC-Terraform-Azure
+
+
+stages:
+
+# =========================================
+# STAGE 1: PLAN (Generate Infrastructure Plan)
+# =========================================
+- stage: Plan
+  displayName: 'Terraform Plan'
+  jobs:
+  - job: TerraformPlan
+    displayName: 'Generate TF Plan'
+    steps:
+      - checkout: self
+
+      - script: |
+          # Install Terraform manually to avoid Node 10 task warnings
+          curl -fsSL "https://releases.hashicorp.com/terraform/$(TF_VERSION)/terraform_$(TF_VERSION)_linux_amd64.zip" -o /tmp/tf.zip
+          unzip -o /tmp/tf.zip -d /tmp/
+          sudo mv /tmp/terraform /usr/local/bin/terraform
+        displayName: 'Install Terraform'
+
+
+      - task: AzureCLI@2
+        displayName: 'Terraform Init & Plan'
+        inputs:
+          azureSubscription: $(AZURE_SUBSCRIPTION)
+          scriptType: 'bash'
+          scriptLocation: 'inlineScript'
+          workingDirectory: '$(TF_DIR)'
+          addSpnToEnvironment: true
+          inlineScript: |
+            export ARM_CLIENT_ID=$servicePrincipalId
+            export ARM_CLIENT_SECRET=$servicePrincipalKey
+            export ARM_TENANT_ID=$tenantId
+            export ARM_SUBSCRIPTION_ID='$(ARM_SUBSCRIPTION_ID)'
+
+            terraform init -input=false -upgrade
+            terraform plan -out=tfplan
+            terraform show -json tfplan > tfplan.json
+
+      - task: PublishPipelineArtifact@1
+        displayName: 'Publish Terraform Plan Artifact'
+        inputs:
+          targetPath: '$(System.DefaultWorkingDirectory)'
+          artifact: 'Drop'
+          publishLocation: 'pipeline'
+
+
+# =========================================
+# STAGE 2: CHECKOV (Security Scan)
+# =========================================
+
+# Below is security and compliance check (checkov) uncomment to use it
+
+# - stage: Checkov
+#   displayName: 'Checkov Security Scan'
+#   dependsOn: Plan
+#   jobs:
+#   - job: CheckovScan
+#     displayName: 'Run Checkov Scan'
+#     steps:
+#       - task: DownloadPipelineArtifact@2
+#         displayName: 'Download Terraform Plan Artifact'
+#         inputs:
+#           buildType: 'current'
+#           artifactName: 'Drop'
+#           targetPath: '$(System.DefaultWorkingDirectory)'
+
+#       - script: |
+#           pip install checkov
+#         displayName: 'Install Checkov'
+
+#       - script: |
+#           checkov \
+#             -f $(TF_DIR)/tfplan.json \
+#             --config-file $(System.DefaultWorkingDirectory)/.checkov.yaml
+#         displayName: 'Run Checkov Scan'
+
+#       - task: PublishTestResults@2
+#         displayName: 'Publish Checkov Results'
+#         inputs:
+#           testResultsFormat: 'JUnit'
+#           testResultsFiles: 'checkov-results/results_junitxml.xml'
+#           testRunTitle: 'Checkov Security Scan'
+#         condition: always()
+
+
+# =========================================
+# STAGE 3: APPLY (Deploy to Azure)
+# =========================================
+- stage: Apply
+  displayName: 'Terraform Apply'
+  # dependsOn: Checkov
+  dependsOn: Plan
+  condition: succeeded()
+  jobs:
+  - job: TerraformApply
+    displayName: 'Apply Infrastructure'
+    steps:
+      - task: DownloadPipelineArtifact@2
+        displayName: 'Download Terraform Plan Artifact'
+        inputs:
+          buildType: 'current'
+          artifactName: 'Drop'
+          targetPath: '$(System.DefaultWorkingDirectory)'
+
+      - script: |
+          echo "Installing Terraform..."
+          curl -fsSL "https://releases.hashicorp.com/terraform/$(TF_VERSION)/terraform_$(TF_VERSION)_linux_amd64.zip" -o /tmp/tf.zip
+          unzip -o /tmp/tf.zip -d /tmp/
+          sudo mv /tmp/terraform /usr/local/bin/terraform
+        displayName: 'Install Terraform'
+
+      - task: AzureCLI@2
+        displayName: 'Terraform Apply'
+        inputs:
+          azureSubscription: $(AZURE_SUBSCRIPTION)
+          scriptType: 'bash'
+          scriptLocation: 'inlineScript'
+          workingDirectory: '$(TF_DIR)'
+          addSpnToEnvironment: true
+          inlineScript: |
+            export ARM_CLIENT_ID=$servicePrincipalId
+            export ARM_CLIENT_SECRET=$servicePrincipalKey
+            export ARM_TENANT_ID=$tenantId
+            export ARM_SUBSCRIPTION_ID='$(ARM_SUBSCRIPTION_ID)'
+
+            # Force fresh providers to fix "permission denied" issues from artifacts
+            rm -rf .terraform/providers
+
+            terraform init -input=false -upgrade
+            terraform apply -auto-approve "tfplan"
+
+
+
+# =========================================
+# STAGE 4: ARCHIVE (Versioning)
+# =========================================
+
+# Below is tag based archiving uncomment to use it
+
+# - stage: Archive
+#   displayName: 'Archive & Versioning'
+#   dependsOn: Apply
+#   condition: succeeded()
+#   jobs:
+#   - job: CreateVersionBranch
+#     displayName: 'Create archive/version-X.X.X'
+#     steps:
+#       - checkout: self
+#         persistCredentials: true
+
+#       - script: |
+#           # 1. Fetch tags
+#           git fetch --tags
+          
+#           # 2. Get the latest tag (e.g., v1.0.0)
+#           LATEST_TAG=$(git tag -l "v*" | sed 's/^v//' | sort -V | tail -n 1)
+          
+#           # 3. Calculate New Version
+#           if [ -z "$LATEST_TAG" ]; then
+#             NEW_VER="1.0.0"
+#           else
+#             IFS='.' read -r major minor patch <<< "$LATEST_TAG"
+#             new_patch=$((patch + 1))
+#             NEW_VER="$major.$minor.$new_patch"
+#           fi
+          
+#           NEW_TAG="v$NEW_VER"
+#           echo "Latest tag was: v$LATEST_TAG"
+#           echo "New tag will be: $NEW_TAG"
+          
+#           # 4. Create and Push Tag
+#           git tag $NEW_TAG
+#           git push origin $NEW_TAG
+#         displayName: 'Create & Push Git Tag'
+
+
+
+# below is branch based archiving uncomment to use. 
+
+      # - script: |
+      #     # 1. Fetch all remote branches
+      #     git fetch --all
+      #     
+      #     # 2. Get the latest branch name matching 'archive/version-*'
+      #     LATEST_BRANCH=$(git branch -r | grep "origin/archive/version-" | sed 's/.*version-//' | sort -V | tail -n 1)
+      #     
+      #     # 3. Calculate New Version
+      #     if [ -z "$LATEST_BRANCH" ]; then
+      #       NEW_VER="1.0.0"
+      #     else
+      #       # Split into Major.Minor.Patch
+      #       IFS='.' read -r major minor patch <<< "$LATEST_BRANCH"
+      #       
+      #       # Increment patch number
+      #       new_patch=$((patch + 1))
+      #       NEW_VER="$major.$minor.$new_patch"
+      #     fi
+      #     
+      #     echo "Last version branch was: $LATEST_BRANCH"
+      #     echo "New version branch will be: archive/version-$NEW_VER"
+      #     
+      #     # 4. Create and Push the branch
+      #     NEW_BRANCH_NAME="archive/version-$NEW_VER"
+      #     git checkout -b $NEW_BRANCH_NAME
+      #     git push origin $NEW_BRANCH_NAME
+      #   displayName: 'Auto-Increment & Push Branch'

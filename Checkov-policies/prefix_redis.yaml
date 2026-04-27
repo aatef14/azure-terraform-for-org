@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: Redis Cache Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: redis-
+# EXAMPLE: redis-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_redis_cache resource to start with 'redis-'
+# =============================================================================
+metadata:
+  name: "Ensure Redis starts with redis-"
+  id: "CUSTOM_AZURE_PREFIX_REDIS_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '17-redis.tf'. Must start exactly with the prefix 'redis-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_redis_cache"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^redis-.*"

@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: Event Hub Namespace Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: evhns-
+# EXAMPLE: evhns-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_eventhub_namespace resource to start with 'evhns-'
+# =============================================================================
+metadata:
+  name: "Ensure Event Hub starts with evhns-"
+  id: "CUSTOM_AZURE_PREFIX_EVHNS_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '14-event-hub.tf'. Must start exactly with the prefix 'evhns-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_eventhub_namespace"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^evhns-.*"

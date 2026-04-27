@@ -1,0 +1,86 @@
+# =========================================================================
+# CHECKOV PIPELINE CONFIGURATION
+# =========================================================================
+# This file governs how Checkov executes its static analysis.
+# Removing 'framework' and 'directory' ensures it can successfully scan 
+# the tfplan.json file instead of forcing it to scan raw .tf files.
+# =========================================================================
+
+# --- 1. Execution & Output Controls ---
+
+# quiet: Only display failing tests in the CLI output. 
+# (Helps keep pipeline logs clean by hiding passing noise)
+quiet: true
+
+# compact: Do not display large blocks of code snippets in the CLI output. 
+# (Reduces log length so developers can read errors faster)
+compact: true
+
+# soft-fail: If true, the pipeline will NOT fail even if security violations are found.
+# Must be 'false' to enforce strict security gates in Azure DevOps!
+soft-fail: false
+
+# evaluate-variables: Attempt to evaluate local variables and loops (Best effort).
+# (Useful for local scans where you use locals or variables in your code)
+evaluate-variables: true
+
+# download-external-modules: Download and scan nested Terraform modules.
+# (If you referenced a public github module, checkov will scan it before allowing it)
+download-external-modules: true
+
+# external-checks-dir: Path to the folder containing all custom YAML policies.
+# This removes the need to pass --external-checks-dir on every CLI command.
+external-checks-dir:
+  - Checkov-policies
+  - ../../Checkov-policies
+
+# output: Report format sent to Azure DevOps.
+# 'junitxml' is required for Azure DevOps to parse and display test results.
+output:
+  - cli
+  - junitxml
+
+# output-file-path: Where Checkov writes the JUnit XML report file.
+# Azure DevOps PublishTestResults task picks this file up automatically.
+output-file-path: checkov-results/results_cli.txt,checkov-results/results_junitxml.xml
+
+
+# --- 2. Policy Management ---
+
+# check: Explicitly defines WHICH policies Checkov is allowed to run.
+# If this block exists, Checkov will ONLY run these specific policies.
+# This prevents Checkov from running 5000+ default policies and failing the build.
+check:
+  # Native Checkov Policies
+  # - CKV_AZURE_189   # Ensure Private Endpoint is configured for Key Vault
+  # - CKV_AZURE_222   # Ensure Key Vault enables purge protection
+  # - CKV_AZURE_53    # Ensure Storage Account requires Secure Transfer
+  # - CKV_AZURE_139   # Ensure Storage Account is not accessible from public IP
+  # - CKV_AZURE_106   # Ensure Storage Account disables public network access
+  
+  # No Public Network Access - All Services (unified single policy)
+  - CUSTOM_AZURE_NO_PUBLIC_ACCESS_ALL
+  - CUSTOM_AZURE_STORAGE_PREFIX_001
+  - CUSTOM_AZURE_MANDATORY_TAGS_001
+  - CUSTOM_AZURE_PREVENT_DESTROY
+  # - CUSTOM_AZURE_REGION_RESTRICT_001
+  # - CUSTOM_AZURE_COST_CONTROL_001
+  - CUSTOM_AZURE_NAMING_UNIVERSAL_001
+  - CUSTOM_AZURE_PREFIX_ASP_001
+  - CUSTOM_AZURE_PREFIX_APP_001
+  - CUSTOM_AZURE_PREFIX_KV_001
+  - CUSTOM_AZURE_PREFIX_APIM_001
+  - CUSTOM_AZURE_PREFIX_PSQL_001
+  - CUSTOM_AZURE_PREFIX_REDIS_001
+  - CUSTOM_AZURE_PREFIX_VM_001
+  - CUSTOM_AZURE_PREFIX_EVHNS_001
+  - CUSTOM_AZURE_PREFIX_SBNS_001
+  - CUSTOM_AZURE_PREFIX_EVGNS_001
+  - CUSTOM_AZURE_PREFIX_LOGIC_001
+  - CUSTOM_AZURE_PREFIX_APIC_001
+  - CUSTOM_AZURE_PREFIX_VNET_001
+  - CUSTOM_AZURE_PREFIX_SNET_001
+# skip-check: Policies to explicitly ignore (Useful for handling false positives)
+# If a policy is failing but you accept the risk, you can mute it here natively.
+# skip-check:
+#   - CKV_AZURE_1   # Example: Mute a generic network policy temporarily

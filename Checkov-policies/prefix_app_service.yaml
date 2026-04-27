@@ -1,0 +1,22 @@
+# =============================================================================
+# POLICY: App Service Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: app-
+# EXAMPLE: app-frontend-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_linux_web_app / azurerm_windows_web_app to start with 'app-'
+# =============================================================================
+metadata:
+  name: "Ensure App Service starts with app-"
+  id: "CUSTOM_AZURE_PREFIX_APP_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '10-app-service.tf'. Must start exactly with the prefix 'app-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_linux_web_app"
+    - "azurerm_windows_web_app"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^app-.*"

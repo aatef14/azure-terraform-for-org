@@ -1,0 +1,34 @@
+# =============================================================================
+# POLICY: Storage Account Naming Convention
+# =============================================================================
+# PURPOSE:
+#   Enforces that all Azure Storage Accounts follow the pattern:
+#   st[app][env][id] - e.g., sttemplateplatformdev01
+#
+# APPLIES TO:
+#   azurerm_storage_account
+#
+# HOW TO FIX VIOLATIONS:
+#   Rename the storage account to start with 'st' and include the environment
+#   (dev/test/prod) and a 2-digit ID at the end.
+#   Example: sttemplateplatformdev01
+#
+# REGEX PATTERN: (?i)^st[a-z0-9]+(dev|test|prod)\d{2}$
+#
+# NOTE:
+#   Azure Storage Accounts cannot contain hyphens, so they follow
+#   a condensed version of the naming standard (no dashes).
+# =============================================================================
+metadata:
+  name: "Ensure Storage Accounts follow exact naming pattern (st[app][env][id])"
+  id: "CUSTOM_AZURE_STORAGE_PREFIX_001"
+  category: "GENERAL"
+  severity: "HIGH"
+  guideline: "Rename the storage account in '09-storage-account.tf'. It must start with 'st', followed by lowercase alphanumeric chars, strictly contain 'dev', 'test', or 'prod', and end with a 2-digit number (e.g., sttemplateplatformdev01)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_storage_account"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^st[a-z0-9]+(dev|test|prod)\\d{2}$"

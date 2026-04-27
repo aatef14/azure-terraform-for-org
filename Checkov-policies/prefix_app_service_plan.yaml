@@ -1,0 +1,22 @@
+# =============================================================================
+# POLICY: App Service Plan Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: ASP-
+# EXAMPLE: ASP-appFrontend-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_service_plan to start with 'ASP-'
+# =============================================================================
+metadata:
+  name: "Ensure App Service Plan starts with ASP-"
+  id: "CUSTOM_AZURE_PREFIX_ASP_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '10-app-service.tf'. Must start exactly with the prefix 'ASP-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_service_plan"
+    - "azurerm_app_service_plan"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^ASP-.*"

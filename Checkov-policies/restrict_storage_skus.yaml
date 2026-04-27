@@ -1,0 +1,32 @@
+# =============================================================================
+# POLICY: Storage Account SKU / Tier Restriction
+# =============================================================================
+# PURPOSE:
+#   Prevents cost overruns by ensuring Storage Accounts only use the
+#   Standard tier. Premium tiers require explicit budget approval.
+#
+# APPLIES TO:
+#   azurerm_storage_account
+#
+# HOW TO FIX VIOLATIONS:
+#   Set the tier to Standard in your storage account locals map:
+#     tier = "Standard"
+#
+# WHY:
+#   Premium Storage Accounts cost significantly more than Standard.
+#   This gate ensures only Standard tier is used by default and any
+#   Premium resource must bypass this check via skip-check with justification.
+# =============================================================================
+metadata:
+  name: "Ensure Storage Accounts are using Standard Tier to prevent excessive costs"
+  id: "CUSTOM_AZURE_COST_CONTROL_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Set 'account_tier' to 'Standard' in 09-storage-account.tf file. Premium tiers require explicit pipeline exemptions and budget approval."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_storage_account"
+  attribute: "account_tier"
+  operator: "equals"
+  value: "Standard"

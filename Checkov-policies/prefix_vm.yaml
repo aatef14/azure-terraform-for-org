@@ -1,0 +1,22 @@
+# =============================================================================
+# POLICY: Virtual Machine Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: VM-
+# EXAMPLE: VM-SHA-template-project-dev-01
+#
+# HOW TO FIX: Rename azurerm_linux_virtual_machine / azurerm_windows_virtual_machine to start with 'VM-'
+# =============================================================================
+metadata:
+  name: "Ensure VM starts with vm-"
+  id: "CUSTOM_AZURE_PREFIX_VM_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '22-virtual-machine.tf'. Must start exactly with the prefix 'vm-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_linux_virtual_machine"
+    - "azurerm_windows_virtual_machine"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^vm-.*"

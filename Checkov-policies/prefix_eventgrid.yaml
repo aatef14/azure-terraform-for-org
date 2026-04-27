@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: Event Grid Namespace Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: EVGNS-
+# EXAMPLE: EVGNS-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_eventgrid_namespace resource to start with 'EVGNS-'
+# =============================================================================
+metadata:
+  name: "Ensure Event Grid starts with evgns-"
+  id: "CUSTOM_AZURE_PREFIX_EVGNS_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '15-event-grid.tf'. Must start exactly with the prefix 'evgns-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_eventgrid_namespace"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^evgns-.*"

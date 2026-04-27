@@ -1,0 +1,22 @@
+# =============================================================================
+# POLICY: PostgreSQL Server Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: PSQL-
+# EXAMPLE: PSQL-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_postgresql_flexible_server to start with 'PSQL-'
+# =============================================================================
+metadata:
+  name: "Ensure PostgreSQL starts with psql-"
+  id: "CUSTOM_AZURE_PREFIX_PSQL_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '18-postgresql.tf'. Must start exactly with the prefix 'psql-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_postgresql_server"
+    - "azurerm_postgresql_flexible_server"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^psql-.*"

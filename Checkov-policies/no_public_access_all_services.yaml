@@ -1,0 +1,40 @@
+# =============================================================================
+# POLICY: No Public Network Access - All Services
+# =============================================================================
+# PURPOSE:
+#   Enforces that all major Azure services block inbound public internet traffic.
+#   This is the primary network security gate for the Enterprise platform.
+#
+# APPLIES TO:
+#   - Storage Accounts, Key Vaults, PostgreSQL, Redis, Service Bus,
+#     Event Hub, AI/Cognitive Accounts, Linux & Windows App Services
+#
+# HOW TO FIX VIOLATIONS:
+#   Add the following to the offending Terraform resource block:
+#     public_network_access_enabled = false
+#
+# WHY:
+#   All internal services must only be accessible via Private Endpoints (PEP)
+#   on the internal VNet. Public internet exposure creates critical attack surface.
+# =============================================================================
+metadata:
+  name: "Ensure all Azure services disable public network access"
+  id: "CUSTOM_AZURE_NO_PUBLIC_ACCESS_ALL"
+  category: "NETWORKING"
+  severity: "HIGH"
+  guideline: "Set public_network_access_enabled = false on the resource. Public network access must be disabled across all Azure services. Use Private Endpoints for connectivity."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_storage_account"
+    - "azurerm_key_vault"
+    - "azurerm_postgresql_flexible_server"
+    - "azurerm_redis_cache"
+    - "azurerm_servicebus_namespace"
+    - "azurerm_eventhub_namespace"
+    - "azurerm_cognitive_account"
+    - "azurerm_linux_web_app"
+    - "azurerm_windows_web_app"
+  attribute: "public_network_access_enabled"
+  operator: "equals"
+  value: false

@@ -1,0 +1,23 @@
+metadata:
+  name: "Ensure critical resources have prevent_destroy enabled"
+  id: "CUSTOM_AZURE_PREVENT_DESTROY"
+  category: "GENERAL"
+  severity: "HIGH"
+  guideline: "Uncomment the 'prevent_destroy = true' line in the resource's lifecycle block to protect it from accidental deletion."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_linux_web_app"
+    - "azurerm_windows_web_app"
+    - "azurerm_postgresql_flexible_server"
+    - "azurerm_key_vault"
+    - "azurerm_storage_account"
+    - "azurerm_cosmosdb_account"
+    - "azurerm_redis_cache"
+    - "azurerm_container_registry"
+    - "azurerm_api_management"
+    - "azurerm_virtual_network"
+    - "azurerm_subnet"
+  attribute: "lifecycle.prevent_destroy"
+  operator: "equals"
+  value: true

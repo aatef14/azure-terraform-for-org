@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: Virtual Network Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: VNET- (STRICT CAPS)
+# EXAMPLE: VNET-project-env-01
+#
+# HOW TO FIX: Rename the azurerm_virtual_network to start with 'VNET-'
+# =============================================================================
+metadata:
+  name: "Ensure Virtual Network starts with VNET-"
+  id: "CUSTOM_AZURE_PREFIX_VNET_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '01-virtual-network.tf'. Must start exactly with the prefix 'VNET-' (STRICT CASE SENSITIVE)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_virtual_network"
+  attribute: "name"
+  operator: "regex_match"
+  value: "^VNET-.*"

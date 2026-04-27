@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: API Connection Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: apic-
+# EXAMPLE: apic-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_api_connection resource to start with 'apic-'
+# =============================================================================
+metadata:
+  name: "Ensure API Connection starts with apic-"
+  id: "CUSTOM_AZURE_PREFIX_APIC_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource. Must start exactly with the prefix 'apic-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_api_connection"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^apic-.*"

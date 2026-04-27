@@ -1,0 +1,106 @@
+trigger:
+  branches:
+    include:
+      - feature/*
+  paths:
+    include:
+      - environments/dev/**
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  - group: IAC-Terraform-Azure
+
+
+stages:
+
+# =========================================
+# STAGE 1: PLAN (Validation Only)
+# =========================================
+- stage: Plan
+  displayName: 'Feature Branch Validation'
+  jobs:
+  - job: TerraformPlan
+    displayName: 'Generate TF Plan'
+    steps:
+      - checkout: self
+
+      - script: |
+          # Install Terraform manually to avoid Node 10 task warnings
+          curl -fsSL "https://releases.hashicorp.com/terraform/$(TF_VERSION)/terraform_$(TF_VERSION)_linux_amd64.zip" -o /tmp/tf.zip
+          unzip -o /tmp/tf.zip -d /tmp/
+          sudo mv /tmp/terraform /usr/local/bin/terraform
+        displayName: 'Install Terraform'
+
+
+
+      - task: AzureCLI@2
+        displayName: 'Terraform Init & Plan'
+        inputs:
+          azureSubscription: $(AZURE_SUBSCRIPTION)
+          scriptType: 'bash'
+          scriptLocation: 'inlineScript'
+          workingDirectory: '$(TF_DIR)'
+          addSpnToEnvironment: true
+          inlineScript: |
+            export ARM_CLIENT_ID=$servicePrincipalId
+            export ARM_CLIENT_SECRET=$servicePrincipalKey
+            export ARM_TENANT_ID=$tenantId
+            export ARM_SUBSCRIPTION_ID='$(ARM_SUBSCRIPTION_ID)'
+
+            terraform init -input=false -upgrade
+            terraform plan -out=tfplan
+
+      - task: PublishPipelineArtifact@1
+        displayName: 'Publish Terraform Plan Artifact'
+        inputs:
+          targetPath: '$(System.DefaultWorkingDirectory)'
+          artifact: 'Drop'
+          publishLocation: 'pipeline'
+
+# =========================================
+# STAGE 2: APPLY (Deploy to Azure)
+# =========================================
+- stage: Apply
+  displayName: 'Terraform Apply'
+  dependsOn: Plan
+  condition: succeeded()
+  jobs:
+  - job: TerraformApply
+    displayName: 'Apply Infrastructure'
+    steps:
+      - task: DownloadPipelineArtifact@2
+        displayName: 'Download Terraform Plan Artifact'
+        inputs:
+          buildType: 'current'
+          artifactName: 'Drop'
+          targetPath: '$(System.DefaultWorkingDirectory)'
+
+      - script: |
+          curl -fsSL "https://releases.hashicorp.com/terraform/$(TF_VERSION)/terraform_$(TF_VERSION)_linux_amd64.zip" -o /tmp/tf.zip
+          unzip -o /tmp/tf.zip -d /tmp/
+          sudo mv /tmp/terraform /usr/local/bin/terraform
+        displayName: 'Install Terraform'
+
+
+
+      - task: AzureCLI@2
+        displayName: 'Terraform Apply'
+        inputs:
+          azureSubscription: $(AZURE_SUBSCRIPTION)
+          scriptType: 'bash'
+          scriptLocation: 'inlineScript'
+          workingDirectory: '$(TF_DIR)'
+          addSpnToEnvironment: true
+          inlineScript: |
+            export ARM_CLIENT_ID=$servicePrincipalId
+            export ARM_CLIENT_SECRET=$servicePrincipalKey
+            export ARM_TENANT_ID=$tenantId
+            export ARM_SUBSCRIPTION_ID='$(ARM_SUBSCRIPTION_ID)'
+
+            # Force fresh providers to fix "permission denied" issues from artifacts
+            rm -rf .terraform/providers
+
+            terraform init -input=false -upgrade
+            terraform apply -auto-approve "tfplan"

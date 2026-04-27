@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: Service Bus Namespace Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: sbns-
+# EXAMPLE: sbns-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_servicebus_namespace resource to start with 'sbns-'
+# =============================================================================
+metadata:
+  name: "Ensure Service Bus starts with sbns-"
+  id: "CUSTOM_AZURE_PREFIX_SBNS_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '13-service-bus.tf'. Must start exactly with the prefix 'sbns-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_servicebus_namespace"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^sbns-.*"

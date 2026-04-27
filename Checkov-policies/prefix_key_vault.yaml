@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: Key Vault Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: kv-
+# EXAMPLE: kv-template-project-dev-01
+#
+# HOW TO FIX: Rename the azurerm_key_vault resource to start with 'kv-'
+# =============================================================================
+metadata:
+  name: "Ensure Key Vault starts with kv-"
+  id: "CUSTOM_AZURE_PREFIX_KV_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '08-key-vault.tf'. Must start exactly with the prefix 'kv-' (case-insensitive)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_key_vault"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^kv-.*"

@@ -1,0 +1,44 @@
+# =============================================================================
+# POLICY: Mandatory Resource Tagging
+# =============================================================================
+# PURPOSE:
+#   Ensures the 'Environment' tag is present on every Azure resource deployed
+#   through Terraform to enable accurate billing and cost allocation.
+#
+# APPLIES TO:
+#   All Terraform-managed Azure resources (resource_types: all)
+#   EXCLUDING: AI Services, Foundry Hub/Project, AI Search, and AI Connections.
+#
+# HOW TO FIX VIOLATIONS:
+#   Add a 'tags' block to the resource:
+#     tags = {
+#       Environment = "dev"   # or "stg" / "prod"
+#     }
+#
+# WHY:
+#   Without tags, it is impossible to track which environment or team owns
+#   a resource, making cloud cost management and auditing unreliable.
+# =============================================================================
+metadata:
+  name: "Ensure 'Environment' tag is applied to all Azure resources"
+  id: "CUSTOM_AZURE_MANDATORY_TAGS_001"
+  category: "GENERAL"
+  severity: "HIGH"
+  guideline: "Add the 'Environment' tag to the resource 'tags' block to ensure accurate billing and tracking."
+definition:
+  or:
+    - cond_type: "attribute"
+      resource_types:
+        - "azurerm_cognitive_account"
+        - "azurerm_ai_foundry"
+        - "azurerm_ai_foundry_project"
+        - "azurerm_search_service"
+        - "azurerm_machine_learning_workspace"
+        - "azurerm_machine_learning_compute_instance"
+        - "azapi_resource"
+      attribute: "name"
+      operator: "exists"
+    - cond_type: "attribute"
+      resource_types: "az"
+      attribute: "tags.Environment"
+      operator: "exists"

@@ -1,0 +1,50 @@
+# =============================================================================
+# POLICY: Universal Resource Naming Convention
+# =============================================================================
+# PURPOSE:
+#   Enforces that all general Azure resources follow the standard naming
+#   pattern: [prefix]-[app]-[env]-[instance]
+#   Examples: kv-template-dev-01, VM-SHA-prod-02, apim-template-stg-01
+#
+# APPLIES TO:
+#   Key Vaults, APIM, PostgreSQL, Redis, VMs, App Services, Event Hubs,
+#   Service Bus, Logic Apps
+#
+# HOW TO FIX VIOLATIONS:
+#   Rename the resource to end with '-(dev|test|prod)-XX' where XX is a
+#   2-digit instance number. Example: kv-app-dev-01
+#
+# REGEX PATTERN: (?i)^.*-(dev|test|prod)-\d{2}$
+#
+# WHY:
+#   Consistent naming allows engineers and operations teams to immediately
+#   identify resource type, environment and instance from the Azure portal.
+# =============================================================================
+metadata:
+  name: "Ensure standard resources follow naming pattern: [Prefix]-[App]-[Env]-[Instance]"
+  id: "CUSTOM_AZURE_NAMING_UNIVERSAL_001"
+  category: "GENERAL"
+  severity: "HIGH"
+  guideline: "Rename the resource. General Azure resources must follow the pattern: [prefix]-[project]-(dev|test|prod)-[location]-[instance] (e.g., vnet-app-dev-sc-01)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_key_vault"
+    - "azurerm_api_management"
+    - "azurerm_postgresql_server"
+    - "azurerm_postgresql_flexible_server"
+    - "azurerm_redis_cache"
+    - "azurerm_linux_virtual_machine"
+    - "azurerm_windows_virtual_machine"
+    - "azurerm_linux_web_app"
+    - "azurerm_windows_web_app"
+    - "azurerm_service_plan"
+    - "azurerm_app_service_plan"
+    - "azurerm_eventhub_namespace"
+    - "azurerm_servicebus_namespace"
+    - "azurerm_logic_app_workflow"
+    - "azurerm_subnet"
+    - "azurerm_virtual_network"
+  attribute: "name"
+  operator: "regex_match"
+  value: "(?i)^.*-(dev|test|prod)-.*-\\d{2}$"

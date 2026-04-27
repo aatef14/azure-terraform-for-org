@@ -1,0 +1,21 @@
+# =============================================================================
+# POLICY: Subnet Naming Prefix
+# =============================================================================
+# PREFIX REQUIRED: SNET- (STRICT CAPS)
+# EXAMPLE: SNET-pep-project-env-01
+#
+# HOW TO FIX: Rename the azurerm_subnet to start with 'SNET-'
+# =============================================================================
+metadata:
+  name: "Ensure Subnet starts with SNET-"
+  id: "CUSTOM_AZURE_PREFIX_SNET_001"
+  category: "GENERAL"
+  severity: "MEDIUM"
+  guideline: "Rename the resource in '02-subnet.tf'. Must start exactly with the prefix 'SNET-' (STRICT CASE SENSITIVE)."
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_subnet"
+  attribute: "name"
+  operator: "regex_match"
+  value: "^SNET-.*"

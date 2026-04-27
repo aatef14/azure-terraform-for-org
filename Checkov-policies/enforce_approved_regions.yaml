@@ -1,0 +1,38 @@
+# =============================================================================
+# POLICY: Enforce Approved Azure Regions (Geo-Fencing)
+# =============================================================================
+# PURPOSE:
+#   Prevents infrastructure from being deployed outside of the approved
+#   geographic region.
+#
+# APPLIES TO:
+#   - Resource Groups, Storage Accounts, Key Vaults, VMs, VNets
+#
+# HOW TO FIX VIOLATIONS:
+#   Ensure resource 'location' is set to the approved region (e.g., "swedencentral")
+#   Example: location = "swedencentral"
+#
+# WHY:
+#   Data residency and regulatory compliance laws require all
+#   workloads and data to remain within the approved Azure region.
+# =============================================================================
+metadata:
+  name: "Ensure all resources are deployed exclusively in the approved region"
+  id: "CUSTOM_AZURE_REGION_RESTRICT_001"
+  category: "GENERAL"
+  severity: "HIGH"
+  guideline: "Change the resource 'location' to the approved region. Data residency laws forbid deploying infrastructure in unauthorized regions."
+definition:
+  cond_type: "attribute"
+  resource_types: 
+    - "azurerm_resource_group"
+    - "azurerm_storage_account"
+    - "azurerm_key_vault"
+    - "azurerm_linux_virtual_machine"
+    - "azurerm_windows_virtual_machine"
+    - "azurerm_virtual_network"
+  attribute: "location"
+  operator: "within"
+  value: 
+    - "swedencentral"
+    - "uaenorth"
